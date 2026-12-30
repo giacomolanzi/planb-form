@@ -1,0 +1,111 @@
+diff --git a/app/Http/Controllers/WorkspaceUserController.php b/app/Http/Controllers/WorkspaceUserController.php
+index 55c8698..328bd5e 100644
+--- a/app/Http/Controllers/WorkspaceUserController.php
++++ b/app/Http/Controllers/WorkspaceUserController.php
+@@ -27,7 +27,8 @@ class WorkspaceUserController extends Controller
+     {
+         $this->authorize('view', $workspace);
+ 
+-        return (new WorkspaceHelper($workspace))->getAllUsers();
++        return (new WorkspaceHelper($workspace))->getAllUsers()
++            ->each(fn (User $membro) => $membro->setAttribute('is_superadmin', $membro->admin));
+     }
+ 
+     public function addUser(Request $request, Workspace $workspace): JsonResponse
+@@ -102,6 +103,7 @@ class WorkspaceUserController extends Controller
+         $this->validate($request, [
+             'role' => 'required|in:' . implode(',', User::ROLES),
+         ]);
++        abort_if($user->admin && $request->role !== User::ROLE_ADMIN, 403, 'The instance administrator cannot be changed.');
+ 
+         $this->mutateMembership($workspace, $user, $request->role, function () use ($workspace, $user, $request): void {
+             $workspace->users()->sync([
+@@ -124,6 +126,7 @@ class WorkspaceUserController extends Controller
+         if (!$workspace->users()->whereKey($user->id)->exists()) {
+             abort(404);
+         }
++        abort_if($user->admin, 403, 'The instance administrator cannot be removed.');
+ 
+         $this->mutateMembership($workspace, $user, null, fn (): int => $workspace->users()->detach($user->id));
+         $workspace->flushWithOwners();
+@@ -141,6 +144,7 @@ class WorkspaceUserController extends Controller
+         $this->authorize('view', $workspace);
+ 
+         $user = $request->user();
++        abort_if($user->admin, 403, 'The instance administrator cannot leave a workspace.');
+         $this->mutateMembership($workspace, $user, null, fn (): int => $workspace->users()->detach($user->id));
+         $workspace->flushWithOwners();
+         $user->flush();
+diff --git a/app/Policies/TemplatePolicy.php b/app/Policies/TemplatePolicy.php
+index bae15ee..c738bb5 100644
+--- a/app/Policies/TemplatePolicy.php
++++ b/app/Policies/TemplatePolicy.php
+@@ -15,7 +15,8 @@ class TemplatePolicy
+      */
+     public function create(User $user): bool
+     {
+-        return true;
++        // Plan B Form: i modelli di form li crea solo il superadmin.
++        return $user->admin;
+     }
+ 
+     /**
+diff --git a/app/Policies/WorkspacePolicy.php b/app/Policies/WorkspacePolicy.php
+index 83f142d..57db99d 100644
+--- a/app/Policies/WorkspacePolicy.php
++++ b/app/Policies/WorkspacePolicy.php
+@@ -46,6 +46,11 @@ class WorkspacePolicy
+      */
+     public function create(User $user): bool|Response
+     {
++        // Plan B Form: i workspace li crea solo il superadmin.
++        if (!$user->admin) {
++            return Response::deny('Only the instance administrator can create workspaces.');
++        }
++
+         $userTier = app(PlanAccessService::class)->getUserTier($user);
+         $workspaceLimit = config("plans.limits.workspace_count.{$userTier}");
+         $currentCount = $user->workspaces()->count();
+@@ -85,6 +90,11 @@ class WorkspacePolicy
+      */
+     public function delete(User $user, Workspace $workspace): bool|Response
+     {
++        // Plan B Form: i workspace li cancella solo il superadmin.
++        if (!$user->admin) {
++            return Response::deny('Only the instance administrator can delete workspaces.');
++        }
++
+         if (!$this->adminAction($user, $workspace)) {
+             return Response::deny('You need to be an admin of this workspace to do this.');
+         }
+diff --git a/app/Providers/AuthServiceProvider.php b/app/Providers/AuthServiceProvider.php
+index 95e64d8..1eafd64 100644
+--- a/app/Providers/AuthServiceProvider.php
++++ b/app/Providers/AuthServiceProvider.php
+@@ -47,8 +47,8 @@ class AuthServiceProvider extends ServiceProvider
+         });
+ 
+         Gate::define('manage-instance-settings', function ($user = null): bool {
+-            return config('app.self_hosted')
+-                && $user?->workspaces()->wherePivot('role', \App\Models\User::ROLE_ADMIN)->exists();
++            // Plan B Form: le impostazioni dell'istanza sono solo del superadmin.
++            return config('app.self_hosted') && (bool) $user?->admin;
+         });
+     }
+ }
+diff --git a/config/opnform.php b/config/opnform.php
+index 2db2bf4..8a355a9 100644
+--- a/config/opnform.php
++++ b/config/opnform.php
+@@ -1,8 +1,9 @@
+ <?php
+ 
+ return [
+-    'admin_emails' => explode(',', env('ADMIN_EMAILS') ?? ''),
+-    'moderator_emails' => explode(',', env('MODERATOR_EMAILS') ?? ''),
++    // Plan B Form: minuscole, senza spazi e senza voci vuote.
++    'admin_emails' => array_values(array_filter(array_map('trim', explode(',', strtolower(env('ADMIN_EMAILS') ?? ''))))),
++    'moderator_emails' => array_values(array_filter(array_map('trim', explode(',', strtolower(env('MODERATOR_EMAILS') ?? ''))))),
+     'template_editor_emails' => explode(',', env('TEMPLATE_EDITOR_EMAILS') ?? ''),
+     'extra_pro_users_emails' => explode(',', env('EXTRA_PRO_USERS_EMAILS') ?? ''),
+     'show_official_templates' => env('SHOW_OFFICIAL_TEMPLATES', true),

@@ -39,7 +39,7 @@ class Inviti
         // UserInvite::sendEmail non spedisce nulla a chi non può ricevere.
         UserInvite::inviteUser($email, $ruolo, $workspace, now()->addDays(7));
 
-        if (!self::puoRicevere($email)) {
+        if (!self::puoRicevere($email) && config('opnform.admin_emails')) {
             Mail::to(config('opnform.admin_emails'))->send(new RichiestaAccesso($workspace, $email, $ruolo));
         }
     }

@@ -11,8 +11,13 @@ if [ "${1:-}" = "--pulito" ]; then pulito="--pulito"; shift; fi
 docker build -q -t planb-form-prove -f "$RADICE/scripts/Dockerfile.prove" "$RADICE/scripts" >/dev/null
 
 opzioni=()
-if [ -n "${1:-}" ]; then opzioni=(--filter "$1"); fi
+if [ -n "${1:-}" ]; then
+  opzioni=(--filter "$1")
+else
+  opzioni=(--log-junit /src/junit.xml)
+fi
 
+esito=0
 docker run --rm \
   -v "$RADICE/.lavoro/upstream:/src" -w /src/api \
   -v planbform-vendor:/src/api/vendor \
@@ -23,4 +28,9 @@ docker run --rm \
     composer install --prefer-dist --no-interaction --no-progress --no-scripts -q
     php artisan package:discover -q
     exec ./vendor/bin/pest --colors=never "$@"
-  ' _ ${opzioni[@]+"${opzioni[@]}"}
+  ' _ "${opzioni[@]}" || esito=$?
+
+# Con un filtro o sul sorgente intatto conta l'esito di Pest; la suite completa si
+# confronta con i fallimenti attesi.
+if [ -n "${1:-}" ] || [ -n "$pulito" ]; then exit "$esito"; fi
+python3 "$RADICE/scripts/confronta.py" "$RADICE/.lavoro/upstream/junit.xml" "$RADICE/prove/fallimenti-attesi.txt"

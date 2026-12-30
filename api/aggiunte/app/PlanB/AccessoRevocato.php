@@ -15,7 +15,13 @@ class AccessoRevocato
 {
     public const string MESSAGGIO = 'Il tuo accesso non è più attivo. Chiedi un nuovo invito. / Your access has been removed. Ask for a new invite.';
 
+    /** Il rifiuto, richiesto al contenitore: le prove ufficiali di OpnForm lo sostituiscono. */
     public static function revocato(User $utente): bool
+    {
+        return app(self::class)->nega($utente);
+    }
+
+    public function nega(User $utente): bool
     {
         return !$utente->admin && !$utente->workspaces()->exists();
     }

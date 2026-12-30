@@ -184,3 +184,12 @@ test('con il database vuoto il superadmin si registra', function () {
 
     expect(User::where('email', 'super@planbprova.it')->firstOrFail()->admin)->toBeTrue();
 });
+
+test('senza ADMIN_EMAILS l\'invito di chi è altrove non va in errore', function () {
+    $s = scenario();
+    config(['opnform.admin_emails' => []]);
+    Mail::swap(new \Illuminate\Mail\MailManager(app()));
+    $this->actingAs($s->adminA, 'api');
+
+    expect(invita($s->wsA, $s->adminB->email)->assertStatus(200)->json())->toBe(INVIATO);
+});

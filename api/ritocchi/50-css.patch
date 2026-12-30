@@ -8,7 +8,7 @@ index 34621e8..bd1352b 100644
  
 +        // Plan B Form: «</» chiuderebbe il tag <style> in cui il CSS finisce.
 +        if (str_contains($css, '</')) {
-+            $fail('The :attribute contains disallowed CSS constructs.');
++            $fail('The :attribute must be valid CSS.');
 +            return;
 +        }
 +

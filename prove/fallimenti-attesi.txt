@@ -1,7 +1,92 @@
-# Prove ufficiali di OpnForm che falliscono per scelta, ognuna con il motivo.
+# Prove ufficiali di OpnForm che falliscono per scelta, raggruppate per la regola che le causa.
+# Una riga = file :: nome della prova. scripts/test_api.sh fallisce se l'insieme cambia.
+#
+# Il sorgente intatto di v2.10.0 non ha fallimenti (30/12/2026: 3474 passate, 3 saltate).
+# Nelle prove ufficiali i cancelli AccessoRevocato e SoloSuperadmin sono aperti
+# (prove/testcase.patch): li verificano le nostre prove in prove/api/.
 
-## Falliscono anche senza le nostre modifiche
+# Nessun limite di utenti: la prova si aspetta il blocco al terzo (compito 2)
+Feature/Enterprise/Oidc/ProvisioningServiceTest.php :: `ProvisioningService - Self-hosted seat limits` → it blocks OIDC provisioning beyond the free 2 user instance limit
+Feature/RegisterTest.php :: it blocks registering a third user on a free self-hosted instance
+Feature/SelfHosted/WorkspaceInviteLimitTest.php :: `self-hosted invite limits without license` → it blocks a second pending invite because owner plus one invite uses the free seats
+Feature/SelfHosted/WorkspaceInviteLimitTest.php :: `self-hosted invite limits without license` → it blocks accepting an invite when the free seats are already filled
+Feature/SelfHosted/WorkspaceInviteLimitTest.php :: `self-hosted invite limits without license` → it blocks adding a third active user
+Feature/SelfHosted/WorkspaceInviteLimitTest.php :: `self-hosted invite limits without license` → it blocks invites in another workspace when the instance free seats are already reserved
+Feature/SelfHosted/WorkspaceInviteLimitTest.php :: `self-hosted invite with expired license` → it blocks inviting beyond 2 when license is expired
 
-Nessuna: al 30/12/2026 il sorgente intatto di v2.10.0 dà 3474 passate, 3 saltate, 2 deprecate.
+# Funzioni sbloccate senza licenza, white label compreso (compito 2)
+Feature/Forms/FormTest.php :: it returns effective no_branding for form owners on self-hosted
+Feature/SelfHosted/InstanceBrandingTest.php :: it blocks reads of saved values and edits without the entitlement with data set "('active', false)"
+Feature/SelfHosted/InstanceBrandingTest.php :: it blocks reads of saved values and edits without the entitlement with data set "('expired', true)"
+Feature/SelfHosted/InstanceBrandingTest.php :: it blocks reads of saved values and edits without the entitlement with data set "(null, false)"
+Feature/SelfHosted/InstanceBrandingTest.php :: it restores saved settings when the license is reactivated
+Feature/SelfHosted/LicenseServiceTest.php :: `hasAppFeature` → it maps license features to app features correctly
+Feature/SelfHosted/WorkspaceProFeaturesTest.php :: `custom code and CSS settings` → it blocks custom CSS without license
+Feature/SelfHosted/WorkspaceProFeaturesTest.php :: `custom code and CSS settings` → it blocks custom code with license missing custom_code feature
+Feature/SelfHosted/WorkspaceProFeaturesTest.php :: `custom code and CSS settings` → it blocks custom code with whitelabel license only
+Feature/SelfHosted/WorkspaceProFeaturesTest.php :: `custom code and CSS settings` → it blocks custom code without license
+Unit/Service/FormCleanerTest.php :: `FormCleaner tier-based cleaning` → it cleans no_branding on self-hosted without whitelabel license
+Unit/Service/PlanAccessServiceTest.php :: it does not grant custom code with self-hosted whitelabel only
+Unit/Service/PlanAccessServiceTest.php :: it requires self-hosted whitelabel for branding removal and no_branding
 
-## Falliscono per una nostra regola
+# Creare, cancellare workspace e modelli di form solo il superadmin (compito 3)
+Feature/Billing/LifetimeLicenseWorkspaceEntitlementsTest.php :: it applies legacy AppSumo entitlements when a licensed user creates a workspace
+Feature/Billing/LifetimeLicenseWorkspaceEntitlementsTest.php :: it applies legacy entitlements when an extra pro user creates a workspace
+Feature/Billing/LifetimeLicenseWorkspaceEntitlementsTest.php :: it does not apply legacy entitlements for regular users creating a workspace
+Feature/TemplateTest.php :: it can create template
+Feature/TemplateTest.php :: it sanitizes FAQ answers and strips tags from FAQ questions
+Feature/TokenPermissionsTest.php :: it can access write workspace endpoints with write token
+Feature/Workspaces/WorkspaceTest.php :: `Workspace member authorization` → it allows an admin to delete a workspace they own when they have another workspace
+Feature/Workspaces/WorkspaceTest.php :: `Workspace member authorization` → it prevents a readonly member from deleting a workspace they were invited to
+Feature/Workspaces/WorkspaceTest.php :: `Workspace member authorization` → it prevents a regular member from deleting a workspace they were invited to
+Feature/Workspaces/WorkspaceTest.php :: `Workspace member authorization` → it still prevents an admin from deleting their last workspace
+Feature/Workspaces/WorkspaceTest.php :: it can create and delete Workspace
+Feature/Workspaces/WorkspaceTest.php :: it can not create more than 1 workspace for free user
+Feature/Workspaces/WorkspaceTest.php :: it can update workspace
+
+# Impostazioni di istanza (licenza, MCP) solo il superadmin (compito 3)
+Feature/Mcp/McpSettingsTest.php :: it allows disabling even when OAuth readiness is broken
+Feature/Mcp/McpSettingsTest.php :: it refuses activation until Passport and public URLs are ready
+Feature/Mcp/McpSettingsTest.php :: it rejects base URLs that would produce ambiguous MCP endpoints with data set "dataset "credentials""
+Feature/Mcp/McpSettingsTest.php :: it rejects base URLs that would produce ambiguous MCP endpoints with data set "dataset "fragment""
+Feature/Mcp/McpSettingsTest.php :: it rejects base URLs that would produce ambiguous MCP endpoints with data set "dataset "query parameters""
+Feature/Mcp/McpSettingsTest.php :: it returns connection details generated for the self-hosted instance
+Feature/Mcp/McpSettingsTest.php :: it still exposes readiness guidance when the API URL is invalid
+Feature/Mcp/McpSettingsTest.php :: it stores a disabled override without revoking existing OAuth state
+Feature/Mcp/McpSettingsTest.php :: it stores an enabled override that wins over the environment default
+Feature/Mcp/McpSettingsTest.php :: it supports self-hosted instances installed below a URL path
+Feature/SelfHosted/LicenseControllerTest.php :: `POST /settings/license/activate` → it activates a valid license key
+Feature/SelfHosted/LicenseControllerTest.php :: `POST /settings/license/activate` → it deactivates the local license
+Feature/SelfHosted/LicenseControllerTest.php :: `POST /settings/license/activate` → it explains when a license key is already activated on another instance
+Feature/SelfHosted/LicenseControllerTest.php :: `POST /settings/license/activate` → it opens a cloud billing portal using the installed key
+Feature/SelfHosted/LicenseControllerTest.php :: `POST /settings/license/activate` → it rejects an invalid license key with 422
+Feature/SelfHosted/LicenseControllerTest.php :: `POST /settings/license/activate` → it validates license_key is required
+Feature/SelfHosted/LicenseControllerTest.php :: `POST /settings/license/activate` → it validates license_key minimum length
+
+# Nessun workspace creato in automatico per i clienti (compito 4)
+Feature/Workspaces/EnsureUserHasWorkspaceTest.php :: detaching user from last workspace creates a default one via controller
+Feature/Workspaces/EnsureUserHasWorkspaceTest.php :: ensures user with no workspaces gets a default one
+Feature/Workspaces/EnsureUserHasWorkspaceTest.php :: removing guest from last workspace via job creates a default one
+Feature/Workspaces/EnsureUserHasWorkspaceTest.php :: user leaving last workspace creates a default one
+
+# Un admin cliente invita e basta: non aggiunge account esistenti e riceve sempre la stessa risposta (compito 5)
+Feature/SelfHosted/WorkspaceInviteLimitTest.php :: `self-hosted invite limits without license` → it allows adding an existing instance user to another workspace at the free seat limit
+Feature/Workspaces/WorkspaceUserTest.php :: it allows inviting users when the workspace has an invite_user override
+Feature/Workspaces/WorkspaceUserTest.php :: it can add a user to a workspace
+Feature/Workspaces/WorkspaceUserTest.php :: it can send an invitation email to a non-existing user
+
+# SMTP di workspace solo verso host pubblici: gli host finti della prova non si risolvono (compito 6)
+Feature/Forms/CustomSmtpTest.php :: it can not save custom SMTP settings if not pro user
+Feature/Forms/CustomSmtpTest.php :: it send email with custom SMTP settings
+Feature/SelfHosted/WorkspaceProFeaturesTest.php :: `custom SMTP / email settings` → it allows email settings with license having custom_smtp feature
+Feature/SelfHosted/WorkspaceProFeaturesTest.php :: `custom SMTP / email settings` → it blocks email settings with license missing custom_smtp feature
+Feature/SelfHosted/WorkspaceProFeaturesTest.php :: `custom SMTP / email settings` → it blocks email settings without license
+Feature/Workspaces/WorkspaceAuthorizationTest.php :: `Workspace admin-only endpoints` → it allows admins to update email settings
+Feature/Workspaces/WorkspaceAuthorizationTest.php :: `Workspace admin-only endpoints` → it forbids non-admin users from updating email settings
+
+# Mittente modificabile solo con un SMTP di workspace (compito 6)
+Feature/Forms/EmailNotificationTest.php :: it uses custom sender email in self-hosted mode
+
+# Niente Google Tag Manager e solo identificativi nel formato del servizio (compito 7)
+Feature/Forms/FormAnalyticsTest.php :: `Form Analytics Validation` → it allows tracking id with dots and dashes
+Feature/Forms/FormAnalyticsTest.php :: `Form Analytics Validation` → it can create form with valid gtm analytics

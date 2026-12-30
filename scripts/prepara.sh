@@ -26,6 +26,11 @@ if [ "${1:-}" != "--pulito" ]; then
   if [ -x "$RADICE/ui/ritocchi.sh" ]; then "$RADICE/ui/ritocchi.sh" "$SORGENTE/client"; fi
 fi
 
+# Le prove ufficiali girano con i nostri cancelli di accesso aperti (vedi prove/testcase.patch).
+if [ "${1:-}" != "--pulito" ] && [ -f "$RADICE/prove/testcase.patch" ]; then
+  patch -d "$SORGENTE/api" -p1 -F0 -N -s -r - < "$RADICE/prove/testcase.patch"
+fi
+
 if compgen -G "$RADICE/prove/api/*.php" >/dev/null; then
   mkdir -p "$SORGENTE/api/tests/Feature/PlanB"
   cp "$RADICE"/prove/api/*.php "$SORGENTE/api/tests/Feature/PlanB/"

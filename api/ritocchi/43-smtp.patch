@@ -1,0 +1,35 @@
+diff --git a/app/Http/Requests/Workspace/EmailSettingsRequest.php b/app/Http/Requests/Workspace/EmailSettingsRequest.php
+index 88d280d..db9e506 100644
+--- a/app/Http/Requests/Workspace/EmailSettingsRequest.php
++++ b/app/Http/Requests/Workspace/EmailSettingsRequest.php
+@@ -29,12 +29,13 @@ class EmailSettingsRequest extends FormRequest
+                 $allFieldsPresent ? 'required' : 'nullable',
+                 'required_with:port,username,password,sender_address',
+                 'string',
++                new \App\PlanB\HostSmtpPubblico(),
+             ],
+             'port' => [
+                 $allFieldsPresent ? 'required' : 'nullable',
+                 'required_with:host,username,password,sender_address',
+                 'integer',
+-                'between:1,65535',
++                'in:' . implode(',', \App\PlanB\HostSmtpPubblico::PORTE),
+             ],
+             'encryption' => [
+                 'nullable',
+diff --git a/app/Notifications/Forms/FormEmailNotification.php b/app/Notifications/Forms/FormEmailNotification.php
+index 322a2a5..bdc5c3a 100644
+--- a/app/Notifications/Forms/FormEmailNotification.php
++++ b/app/Notifications/Forms/FormEmailNotification.php
+@@ -94,6 +94,11 @@ class FormEmailNotification extends Notification
+             && !empty($emailSettings['username'])
+             && !empty($emailSettings['password'])
+         ) {
++            // Plan B Form: ricontrollato all'invio, per le impostazioni salvate prima o un DNS cambiato.
++            if (!\App\PlanB\HostSmtpPubblico::accettabile($emailSettings['host'], $emailSettings['port'])) {
++                throw new \RuntimeException('The workspace SMTP host or port is not allowed.');
++            }
++
+             config([
+                 'mail.mailers.custom_smtp.host' => $emailSettings['host'],
+                 'mail.mailers.custom_smtp.port' => $emailSettings['port'],

@@ -1,0 +1,20 @@
+diff --git a/app/Http/Kernel.php b/app/Http/Kernel.php
+index fc91850..b2d3285 100644
+--- a/app/Http/Kernel.php
++++ b/app/Http/Kernel.php
+@@ -104,6 +104,7 @@ class Kernel extends HttpKernel
+             ImpersonationMiddleware::class,
+             CheckUserIsBlocked::class,
+             \App\PlanB\AccessoRevocato::class,
++            \App\PlanB\SoloSuperadmin::class,
+         ],
+ 
+         'api-external' => [
+@@ -111,6 +112,7 @@ class Kernel extends HttpKernel
+             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+             CheckUserIsBlocked::class,
+             \App\PlanB\AccessoRevocato::class,
++            \App\PlanB\SoloSuperadmin::class,
+         ],
+     ];
+ 

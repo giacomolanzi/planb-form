@@ -1,0 +1,31 @@
+diff --git a/app/Notifications/Forms/FormEmailNotification.php b/app/Notifications/Forms/FormEmailNotification.php
+index ee55bc5..322a2a5 100644
+--- a/app/Notifications/Forms/FormEmailNotification.php
++++ b/app/Notifications/Forms/FormEmailNotification.php
+@@ -244,16 +244,20 @@ class FormEmailNotification extends Notification
+         $workspace = $this->event->form->workspace;
+         $emailSettings = $workspace->settings['email_settings'] ?? [];
+ 
+-        if (
+-            $workspace->hasFeature(Feature::CUSTOM_SMTP)
+-            && $emailSettings
+-            && !empty($emailSettings['sender_address'])
+-        ) {
++        // Plan B Form: il mittente si sceglie solo se il workspace ha il suo SMTP.
++        $smtpProprio = $workspace->hasFeature(Feature::CUSTOM_SMTP)
++            && !empty($emailSettings['host'])
++            && !empty($emailSettings['port'])
++            && !empty($emailSettings['username'])
++            && !empty($emailSettings['password']);
++
++        if ($smtpProprio && !empty($emailSettings['sender_address'])) {
+             return $emailSettings['sender_address'];
+         }
+ 
+         if (
+-            config('app.self_hosted')
++            $smtpProprio
++            && config('app.self_hosted')
+             && isset($this->integrationData->sender_email)
+             && $this->validateEmail($this->integrationData->sender_email)
+         ) {

@@ -1,0 +1,23 @@
+diff --git a/app/Http/Requests/Integration/FormIntegrationsRequest.php b/app/Http/Requests/Integration/FormIntegrationsRequest.php
+index ccfdccc..832bf72 100644
+--- a/app/Http/Requests/Integration/FormIntegrationsRequest.php
++++ b/app/Http/Requests/Integration/FormIntegrationsRequest.php
+@@ -43,16 +43,8 @@ class FormIntegrationsRequest extends FormRequest
+             'integration_id' => ['required', Rule::in(array_keys(FormIntegration::getAllIntegrations()))],
+             'oauth_id' => [
+                 $this->isOAuthRequired() ? 'required' : 'nullable',
+-                Rule::exists('oauth_providers', 'id')->where(function ($query): void {
+-                    if ($this->form?->workspace) {
+-                        $query->whereIn('user_id', $this->form->workspace->users()->select('users.id'));
+-                        return;
+-                    }
+-
+-                    if ($this->user()) {
+-                        $query->where('user_id', $this->user()->id);
+-                    }
+-                }),
++                // Plan B Form: si usano solo gli account collegati da chi sta salvando.
++                Rule::exists('oauth_providers', 'id')->where('user_id', $this->user()?->id),
+             ],
+             'data' => [
+                 'present',

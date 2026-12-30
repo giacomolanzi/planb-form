@@ -4,6 +4,17 @@
 
 Licenza AGPLv3, la stessa di OpnForm (vedi `LICENSE`); il copyright del progetto originale resta ai suoi autori. La cartella `api/app/Enterprise/` di OpnForm ha una licenza propria: non viene modificata né usata.
 
+## Cosa cambia rispetto a OpnForm
+
+- **Superadmin**: chi sta in `ADMIN_EMAILS`. Solo lui crea o elimina workspace e modelli di form, gestisce licenza, marchio e MCP, e nessuno può toglierlo da un workspace.
+- **Clienti**: ognuno nel suo workspace. Chi viene rimosso perde subito accesso, sessioni e token; i suoi form passano al superadmin.
+- **Inviti**: la risposta non dice se l'indirizzo ha già un account, e le email del superadmin non si possono invitare né registrare.
+- **Collegamenti**: ai clienti solo email e webhook. Le integrazioni create dal superadmin restano visibili e non modificabili.
+- **Posti e funzioni**: nessun limite di posti; le funzioni self-hosted sono attive (tranne l'SSO, spento per tutti).
+- **Chiusure**: niente account collegati di altri utenti, mittente personalizzato solo con lo SMTP del workspace, SMTP solo verso host pubblici, CSS senza `</`, analytics solo Meta Pixel e Google Analytics (niente GTM), niente codice personalizzato dall'interfaccia.
+
+Le modifiche sono patch numerate in `api/ritocchi/` e `ui/ritocchi/`, più i file nuovi in `*/aggiunte/`.
+
 ## Prove
 
     scripts/test_api.sh             # tutta la suite, con le nostre modifiche
@@ -44,3 +55,25 @@ Fatta in Chrome, come cliente e come superadmin.
 | Invito di un membro | parte, senza richiesta di upgrade | — |
 
 Nessun 401 o 403 navigando Home, membri, editor, integrazioni e impostazioni.
+
+## Immagini
+
+A ogni tag `v*`, se le prove passano, GitHub Actions pubblica `ghcr.io/giacomolanzi/planb-form-api` e `planb-form-ui` (`linux/amd64`). La versione è quella di OpnForm più il nostro numero: `2.10.0-pb.1`.
+
+Si usano al posto delle immagini ufficiali in un `docker-compose.yml` di OpnForm. Variabili da controllare:
+
+| Variabile | Dove | Perché |
+|---|---|---|
+| `ADMIN_EMAILS` | api, worker, scheduler | chi è superadmin |
+| `FRONT_API_SECRET` = `NUXT_API_SECRET` | api e ui | senza, ricaricando la pagina si è disconnessi |
+
+## Aggiornare OpnForm
+
+1. Cambiare tag e commit in `scripts/prepara.sh`, le versioni in `api/Dockerfile` e riallineare `ui/Dockerfile` a `docker/Dockerfile.client` del nuovo tag.
+2. `scripts/prepara.sh`: si ferma sul primo file originale cambiato. La patch si rifà con `scripts/ritocco.sh inizia api|ui NN`, si modifica il sorgente in `.lavoro/upstream`, poi `scripts/ritocco.sh salva api|ui NN-nome`.
+3. `scripts/test_api.sh`: una rotta nuova va classificata in `prove/rotte.php`; ogni fallimento della suite ufficiale deve stare in `prove/fallimenti-attesi.txt` con la sua regola.
+4. Prova a mano dell'interfaccia, prova su una copia del database, poi tag.
+
+## Tornare indietro
+
+Prima di ogni aggiornamento: backup del database e dei file caricati. Per tornare indietro si rimettono le immagini della versione precedente **e** il dump fatto prima del passaggio, perché le migrazioni del database non si annullano da sole.

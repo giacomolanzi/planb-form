@@ -1,0 +1,7 @@
+# Prove ufficiali di OpnForm che falliscono per scelta, ognuna con il motivo.
+
+## Falliscono anche senza le nostre modifiche
+
+Nessuna: al 30/12/2026 il sorgente intatto di v2.10.0 dà 3474 passate, 3 saltate, 2 deprecate.
+
+## Falliscono per una nostra regola

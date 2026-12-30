@@ -1,0 +1,8 @@
+.lavoro/
+.superpowers/
+.env
+.env.*
+!.env.example
+*.dump
+*.sql
+.DS_Store

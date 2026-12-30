@@ -1,0 +1,85 @@
+diff --git a/components/open/forms/components/FirstSubmissionModal.vue b/components/open/forms/components/FirstSubmissionModal.vue
+index 2c72d5c..316a836 100644
+--- a/components/open/forms/components/FirstSubmissionModal.vue
++++ b/components/open/forms/components/FirstSubmissionModal.vue
+@@ -166,6 +166,7 @@ const integrationsPageUrl = computed(() => {
+ })
+ 
+ // Popular integrations to display (subset from integrations.json)
++const isSuperadmin = useSuperadmin()
+ const popularIntegrations = computed(() => [
+   {
+     id: 'slack',
+@@ -191,7 +192,7 @@ const popularIntegrations = computed(() => [
+     icon: 'material-symbols:webhook',
+     required_tier: 'free'
+   }
+-])
++].filter(integration => isSuperadmin.value || integration.id === 'webhook'))
+ 
+ const trackOpenDbClick = () => {
+   const submissionsUrl = props.form.submissions_url
+diff --git a/components/open/integrations/components/IntegrationCard.vue b/components/open/integrations/components/IntegrationCard.vue
+index 1eafef8..0b9937c 100644
+--- a/components/open/integrations/components/IntegrationCard.vue
++++ b/components/open/integrations/components/IntegrationCard.vue
+@@ -36,7 +36,7 @@
+ 
+     <!-- Actions -->
+     <div class="flex items-center gap-4">
+-      <Suspense v-if="integrationTypeInfo?.actions_file_name">
++      <Suspense v-if="integrationTypeInfo?.actions_file_name && !integrationTypeInfo.riservata">
+         <component
+           :is="actionsComponent"
+           v-if="actionsComponent"
+@@ -55,7 +55,7 @@
+         <Loader class="h-6 w-6" />
+       </div>
+       <UDropdownMenu
+-        v-else
++        v-else-if="!integrationTypeInfo?.riservata"
+         arrow
+         :items="dropdownItems"
+         :content="{ side: 'bottom', align: 'end' }"
+diff --git a/composables/query/forms/useFormIntegrations.js b/composables/query/forms/useFormIntegrations.js
+index 6ef35de..ce0ba7e 100644
+--- a/composables/query/forms/useFormIntegrations.js
++++ b/composables/query/forms/useFormIntegrations.js
+@@ -7,6 +7,7 @@ import { useWorkspaceAbilities } from '~/composables/useWorkspaceAbilities.js'
+ 
+ export function useFormIntegrations({ workspaceTier } = {}) {
+   const queryClient = useQueryClient()
++  const isSuperadmin = useSuperadmin()
+   const { currentWorkspaceTier, tierMeetsRequirement } = useWorkspaceAbilities()
+ 
+   // Static integrations data
+@@ -28,6 +29,8 @@ export function useFormIntegrations({ workspaceTier } = {}) {
+         enrichedIntegrations.set(key, {
+           ...integration,
+           id: key,
++          // Plan B Form: restano nella mappa (le schede esistenti la usano), ma non si offrono
++          riservata: !isSuperadmin.value && !['email', 'webhook'].includes(key),
+           requires_upgrade: !tierMeetsRequirement(toValue(workspaceTier) ?? currentWorkspaceTier.value, requiredTier),
+         })
+       }
+@@ -39,6 +42,7 @@ export function useFormIntegrations({ workspaceTier } = {}) {
+   const integrationsBySection = computed(() => {
+     const groupedObject = {}
+     for (const [key, integration] of availableIntegrations.value.entries()) {
++      if (integration.riservata) continue
+       const sectionName = integration.section_name
+       if (!groupedObject[sectionName]) {
+         groupedObject[sectionName] = {}
+diff --git a/pages/forms/[slug]/show/integrations/index.vue b/pages/forms/[slug]/show/integrations/index.vue
+index 62865cb..e502a86 100644
+--- a/pages/forms/[slug]/show/integrations/index.vue
++++ b/pages/forms/[slug]/show/integrations/index.vue
+@@ -190,7 +190,7 @@ const selectedIntegration = ref(null)
+ 
+ // Define openIntegration first (before the watch that uses it)
+ const openIntegration = (itemKey) => {
+-  if (!itemKey || !integrations.value.has(itemKey)) {
++  if (!itemKey || !integrations.value.has(itemKey) || integrations.value.get(itemKey).riservata) {
+     return alert.error("Integration not found")
+   }
+ 

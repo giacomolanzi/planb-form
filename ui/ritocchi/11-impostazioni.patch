@@ -1,0 +1,57 @@
+diff --git a/components/users/settings/Modal.vue b/components/users/settings/Modal.vue
+index b00eded..fd2c930 100644
+--- a/components/users/settings/Modal.vue
++++ b/components/users/settings/Modal.vue
+@@ -23,7 +23,7 @@
+     </SettingsModalPage>
+ 
+     <SettingsModalPage
+-      v-if="workspace && !workspace.is_readonly"
++      v-if="isSuperadmin && workspace && !workspace.is_readonly"
+       id="connections"
+       label="Connections"
+       icon="i-heroicons-link"
+@@ -92,7 +92,7 @@ const props = defineProps({
+   }
+ })
+ 
+-const { current: workspace, workspaces } = useCurrentWorkspace()
++const { current: workspace } = useCurrentWorkspace()
+ const { switchToWorkspaceSettings } = useAppModals()
+ const workspaceSettingsShortcut = {
+   label: 'Workspace settings',
+@@ -101,7 +101,8 @@ const workspaceSettingsShortcut = {
+ }
+ const { data: user } = useAuth().user()
+ const isSelfHosted = computed(() => useFeatureFlag('self_hosted'))
+-const canManageInstanceSettings = computed(() => isSelfHosted.value && !!workspaces.value?.some(candidate => candidate.is_admin))
++const isSuperadmin = useSuperadmin()
++const canManageInstanceSettings = computed(() => isSelfHosted.value && isSuperadmin.value)
+ const canViewMcpSettings = computed(() => !isSelfHosted.value || canManageInstanceSettings.value)
+ const canManageLicense = canManageInstanceSettings
+ 
+diff --git a/components/workspaces/settings/Modal.vue b/components/workspaces/settings/Modal.vue
+index 70491e0..f4e86ca 100644
+--- a/components/workspaces/settings/Modal.vue
++++ b/components/workspaces/settings/Modal.vue
+@@ -50,19 +50,10 @@
+       <LazyWorkspacesSettingsExternalFileLinks />
+     </SettingsModalPage>
+ 
+-    <SettingsModalPage
+-      v-if="workspace && workspace.is_admin"
+-      id="sso"
+-      label="SSO"
+-      icon="i-heroicons-key"
+-    >
+-      <LazyWorkspacesSettingsSso />
+-    </SettingsModalPage>
+-
+     <SettingsModalPage
+       v-if="workspace && workspace.is_admin"
+       id="custom-code"
+-      label="Custom Code"
++      label="Custom CSS"
+       icon="i-heroicons-code-bracket"
+     >
+       <LazyWorkspacesSettingsCustomCode />

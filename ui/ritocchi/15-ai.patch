@@ -1,0 +1,69 @@
+diff --git a/components/open/forms/components/computed-variables/AiFormulaGenerator.vue b/components/open/forms/components/computed-variables/AiFormulaGenerator.vue
+index 4bba8a6..51091b6 100644
+--- a/components/open/forms/components/computed-variables/AiFormulaGenerator.vue
++++ b/components/open/forms/components/computed-variables/AiFormulaGenerator.vue
+@@ -1,5 +1,6 @@
+ <template>
+   <UPopover
++    v-if="aiEnabled"
+     v-model:open="isPopoverOpen"
+     arrow
+     :content="{ side: 'bottom', align: 'end' }"
+@@ -68,6 +69,8 @@ const props = defineProps({
+ 
+ const emit = defineEmits(['generated', 'generated-name'])
+ 
++const isSuperadmin = useSuperadmin()
++const aiEnabled = computed(() => isSuperadmin.value && !!useFeatureFlag('ai_features'))
+ const unsupportedFieldTypes = ['matrix']
+ const isPopoverOpen = ref(false)
+ const loading = ref(false)
+diff --git a/components/open/forms/components/form-components/components/AiFieldGenerator.vue b/components/open/forms/components/form-components/components/AiFieldGenerator.vue
+index 6eb3775..02373bd 100644
+--- a/components/open/forms/components/form-components/components/AiFieldGenerator.vue
++++ b/components/open/forms/components/form-components/components/AiFieldGenerator.vue
+@@ -1,5 +1,5 @@
+ <template>
+-  <div>
++  <div v-if="aiEnabled">
+     <UPopover v-model:open="isPopoverOpen" arrow :content="popoverContent">
+       <UTooltip text="Add question with AI" arrow>
+         <UButton
+@@ -57,6 +57,8 @@ defineProps({
+   },
+ })
+ 
++const isSuperadmin = useSuperadmin()
++const aiEnabled = computed(() => isSuperadmin.value && !!useFeatureFlag('ai_features'))
+ const workingFormStore = useWorkingFormStore()
+ const { content: form } = storeToRefs(workingFormStore)
+ 
+diff --git a/components/pages/forms/create/CreateFormBaseModal.vue b/components/pages/forms/create/CreateFormBaseModal.vue
+index 3fa7e59..25b3506 100644
+--- a/components/pages/forms/create/CreateFormBaseModal.vue
++++ b/components/pages/forms/create/CreateFormBaseModal.vue
+@@ -116,12 +116,12 @@
+                 <div class="mb-4">
+                   <h2 class="text-xl font-semibold text-neutral-950">{{ publicCopy('howDoYouWantToStart') }}</h2>
+                   <p class="mt-1 text-sm text-neutral-500">
+-                    {{ publicCopy(useFeatureFlag('ai_features') ? 'creatorStartWithAi' : 'creatorStartWithoutAi') }}
++                    {{ publicCopy(aiEnabled ? 'creatorStartWithAi' : 'creatorStartWithoutAi') }}
+                   </p>
+                 </div>
+ 
+                 <div
+-                  v-if="useFeatureFlag('ai_features')"
++                  v-if="aiEnabled"
+                   class="relative overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-[0_20px_55px_-38px_rgba(15,23,42,0.55)]"
+                 >
+                   <div class="flex items-center justify-between gap-3 border-b border-neutral-100 bg-neutral-50/80 px-3 py-2">
+@@ -316,6 +316,9 @@ const props = defineProps({
+ 
+ const emit = defineEmits(["close", "form-generated", "form-imported"])
+ 
++const isSuperadmin = useSuperadmin()
++const aiEnabled = computed(() => isSuperadmin.value && !!useFeatureFlag('ai_features'))
++
+ // Modal state
+ const isOpen = computed({
+   get() {

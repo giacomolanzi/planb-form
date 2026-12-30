@@ -1,0 +1,91 @@
+# Solo per provare le due immagini sul proprio computer. Le chiavi sono finte di proposito.
+# Prima: scripts/prepara.sh, poi le due immagini con etichetta :locale (vedi README).
+#   docker compose -f compose.locale.yml up -d   ->  http://localhost:8880
+name: planbform-locale
+
+x-api: &api
+  image: planb-form-api:locale
+  platform: linux/amd64
+  environment:
+    APP_ENV: production
+    APP_KEY: base64:cGxhbmJmb3JtLWxvY2FsZS1jaGlhdmUtZmludGEtMzI=
+    APP_URL: http://localhost:8880
+    FRONT_URL: http://localhost:8880
+    SELF_HOSTED: "true"
+    JWT_SECRET: segreto-finto-solo-per-la-prova-locale-0123456789
+    ADMIN_EMAILS: super@planbform.test
+    # La stessa dell'interfaccia: senza, al ricaricamento la sessione risulta scaduta
+    FRONT_API_SECRET: segreto-finto-ssr
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_DATABASE: prova
+    DB_USERNAME: prova
+    DB_PASSWORD: prova
+    REDIS_HOST: redis
+    CACHE_DRIVER: redis
+    QUEUE_CONNECTION: sync
+    SESSION_DRIVER: redis
+    FILESYSTEM_DRIVER: local
+    LOG_CHANNEL: errorlog
+    MAIL_MAILER: log
+    MAIL_FROM_ADDRESS: noreply@planbform.test
+    OPEN_AI_API_KEY: chiave-finta
+  volumes:
+    - storage:/usr/share/nginx/html/storage
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  api:
+    <<: *api
+    networks:
+      default:
+        aliases: [opnform-api]
+
+  ui:
+    image: planb-form-ui:locale
+    platform: linux/amd64
+    environment:
+      NUXT_PUBLIC_APP_URL: /
+      NUXT_PUBLIC_API_BASE: /api
+      NUXT_PRIVATE_API_BASE: http://ingress/api
+      NUXT_PUBLIC_ENV: production
+      NUXT_API_SECRET: segreto-finto-ssr
+    depends_on: [api]
+    networks:
+      default:
+        aliases: [opnform-client]
+
+  ingress:
+    image: nginx:1.30.7
+    ports:
+      - 127.0.0.1:8880:80
+    environment:
+      NGINX_MAX_BODY_SIZE: 64m
+    volumes:
+      - ./.lavoro/upstream/docker/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+    depends_on: [api, ui]
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: prova
+      POSTGRES_USER: prova
+      POSTGRES_PASSWORD: prova
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prova -d prova"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - db:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+
+volumes:
+  db:
+  storage:

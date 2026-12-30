@@ -1,0 +1,31 @@
+diff --git a/components/workspaces/settings/Members.vue b/components/workspaces/settings/Members.vue
+index 0619346..dd2549f 100644
+--- a/components/workspaces/settings/Members.vue
++++ b/components/workspaces/settings/Members.vue
+@@ -30,7 +30,7 @@
+         <div class="space-x-2 flex justify-center">
+           <template v-if="item.type == 'user'">
+             <p
+-              v-if="item.is_current_user"
++              v-if="item.is_current_user || item.is_superadmin"
+               class="text-neutral-500 text-center text-sm"
+             >
+               -
+diff --git a/composables/query/useWorkspaceUsers.js b/composables/query/useWorkspaceUsers.js
+index 838d5b1..632ebe2 100644
+--- a/composables/query/useWorkspaceUsers.js
++++ b/composables/query/useWorkspaceUsers.js
+@@ -40,8 +40,11 @@ export function useWorkspaceUsers() {
+       mutationFn: (userData) => workspaceApi.users.add(unref(workspaceId), userData),
+       onSuccess: (response) => {
+         // Built-in cache management
+-        // Extract invite from response if it exists, otherwise use the full response
+-        const newInvite = response.invite || response
++        const newInvite = response.invite
++        if (!newInvite) {
++          queryClient.invalidateQueries({ queryKey: ['workspaces', unref(workspaceId)] })
++          return
++        }
+         queryClient.setQueryData(['workspaces', unref(workspaceId), 'invites'], (old) => {
+           if (!old) return [newInvite]
+           if (!Array.isArray(old)) return old

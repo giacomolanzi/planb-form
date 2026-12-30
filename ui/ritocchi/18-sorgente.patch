@@ -1,0 +1,18 @@
+diff --git a/composables/components/useSharedNavigation.js b/composables/components/useSharedNavigation.js
+index da9c47b..3522db2 100644
+--- a/composables/components/useSharedNavigation.js
++++ b/composables/components/useSharedNavigation.js
+@@ -113,6 +113,13 @@ export const useSharedNavigation = () => {
+           to: opnformConfig.links.api_docs,
+           target: '_blank'
+         })] : []),
++        // Licenza AGPL: chi usa il servizio deve poter avere il sorgente modificato
++        createNavItem({
++          label: 'Source code',
++          icon: 'i-heroicons-code-bracket-square',
++          to: 'https://github.com/giacomolanzi/planb-form',
++          target: '_blank'
++        }),
+         ...(isSelfHosted.value || !crisp ? [] : [createNavItem({
+           label: 'Contact Support',
+           icon: 'i-heroicons-chat-bubble-left-right',

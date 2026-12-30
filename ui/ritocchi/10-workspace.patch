@@ -1,0 +1,42 @@
+diff --git a/components/dashboard/WorkspaceDropdown.vue b/components/dashboard/WorkspaceDropdown.vue
+index 99dd175..a7c070a 100644
+--- a/components/dashboard/WorkspaceDropdown.vue
++++ b/components/dashboard/WorkspaceDropdown.vue
+@@ -68,7 +68,7 @@
+         </div>
+ 
+         <!-- Create Workspace Action -->
+-        <div class="border-t border-neutral-200 p-1">
++        <div v-if="isSuperadmin" class="border-t border-neutral-200 p-1">
+           <UButton
+             class="w-full flex items-center gap-3 p-2 rounded-md hover:bg-neutral-100 transition-colors text-left"
+             icon="i-heroicons-plus"
+@@ -123,6 +123,7 @@ const route = useRoute()
+ const appStore = useAppStore()
+ 
+ const { data: user } = useAuth().user()
++const isSuperadmin = useSuperadmin()
+ const { data: workspaces } = useWorkspaces().list()
+ const { current: workspace } = useCurrentWorkspace()
+ 
+diff --git a/components/workspaces/settings/Information.vue b/components/workspaces/settings/Information.vue
+index 6870e94..51ee029 100644
+--- a/components/workspaces/settings/Information.vue
++++ b/components/workspaces/settings/Information.vue
+@@ -44,7 +44,7 @@
+ 
+     <div class="pt-8 border-t border-neutral-200">
+       <div 
+-        v-if="workspace.is_admin" 
++        v-if="isSuperadmin" 
+         class="space-y-2"
+       >
+         <h4 class="text-red-800 font-medium">Delete Workspace</h4>
+@@ -88,6 +88,7 @@ const { closeWorkspaceSettings } = useAppModals()
+ const router = useRouter()
+ 
+ const { current: workspace } = useCurrentWorkspace()
++const isSuperadmin = useSuperadmin()
+ 
+ const updateMutation = update(computed(() => workspace.value?.id))
+ const removeMutation = remove()

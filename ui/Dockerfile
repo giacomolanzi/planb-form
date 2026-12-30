@@ -1,0 +1,37 @@
+# syntax=docker/dockerfile:1
+# Copia di docker/Dockerfile.client di OpnForm v2.10.0, con ritocchi.sh dopo `COPY client/`.
+# Si costruisce dalla radice del repo, con il sorgente del tag come contesto aggiunto:
+#   docker build -f ui/Dockerfile --build-context opnform=.lavoro/upstream -t planb-form-ui ui
+FROM node:24.24.0-alpine AS javascript-base
+WORKDIR /app
+
+# better-sqlite3 13 builds its native addon during npm ci.
+RUN apk add --no-cache git python3 make g++
+
+FROM javascript-base AS javascript-builder
+COPY --from=opnform client/package.json client/package-lock.json ./
+COPY --from=opnform client/scripts/patch-node-pre-gyp.mjs client/scripts/patch-v-calendar.mjs ./scripts/
+RUN --mount=type=cache,target=/root/.npm npm ci
+
+COPY --from=opnform client/ ./
+
+# Le nostre modifiche, sul sorgente intatto
+RUN apk add --no-cache bash patch coreutils
+COPY . /tmp/planb
+RUN bash /tmp/planb/ritocchi.sh /app
+
+# Respect this bound through npm's build script; the former nested 8/10 GiB
+# overrides exceeded the memory available to shared Docker Desktop builders.
+ARG NODE_BUILD_HEAP_MB=4096
+ENV NODE_OPTIONS="--max-old-space-size=${NODE_BUILD_HEAP_MB}"
+ENV NODE_ENV=production
+ENV GENERATE_SOURCEMAP=false
+ENV NUXT_TELEMETRY_DISABLED=1
+RUN --mount=type=tmpfs,target=/tmp \
+    NUXT_BUILD_CONCURRENCY=1 npm run build
+
+FROM node:24.24.0-alpine
+WORKDIR /app
+COPY --from=javascript-builder /app/.output/ /app/
+
+CMD [ "node", "./server/index.mjs" ]

@@ -1,0 +1,13 @@
+diff --git a/components/open/integrations/EmailIntegration.vue b/components/open/integrations/EmailIntegration.vue
+index 1723a27..8074cea 100644
+--- a/components/open/integrations/EmailIntegration.vue
++++ b/components/open/integrations/EmailIntegration.vue
+@@ -48,7 +48,7 @@
+         class="flex-1"
+       />
+       <text-input
+-        v-if="selfHosted"
++        v-if="selfHosted && form.workspace?.settings?.email_settings?.host"
+         :form="integrationData"
+         name="data.sender_email"
+         label="Sender Email"

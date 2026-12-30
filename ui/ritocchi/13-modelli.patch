@@ -1,0 +1,21 @@
+diff --git a/components/pages/forms/show/ExtraMenu.vue b/components/pages/forms/show/ExtraMenu.vue
+index 6cbc161..0ff0c39 100644
+--- a/components/pages/forms/show/ExtraMenu.vue
++++ b/components/pages/forms/show/ExtraMenu.vue
+@@ -84,6 +84,7 @@ const props = defineProps({
+ })
+ 
+ const { data: user } = useAuth().user()
++const isSuperadmin = useSuperadmin()
+ const { current: workspace } = useCurrentWorkspace()
+ 
+ const { remove, duplicate } = useForms()
+@@ -130,7 +131,7 @@ const items = computed(() => {
+         
+       }], 
+     [
+-      ...props.isMainPage ? [] : [{
++      ...props.isMainPage || !isSuperadmin.value ? [] : [{
+         label: 'Create Template',
+         icon: 'i-heroicons-document-plus-20-solid',
+         onClick: () => {

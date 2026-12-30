@@ -1,0 +1,3 @@
+c4d74b8244de3b8955eac110e8fccaf496924ae65f523a52a953abf0361c7b7e  app/Service/Branding/InstanceBranding.php
+753b90482382fd0666d4ea56cd05b04b489fd67cd42edd17291aba94f842a39f  app/Service/License/SelfHostedSeatLimitService.php
+2a10b81e8dbc8584535e5471dae10629a680e01b7c19ae8406d8a32765c99b62  config/plans.php

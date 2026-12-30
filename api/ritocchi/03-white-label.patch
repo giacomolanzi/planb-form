@@ -1,0 +1,14 @@
+diff --git a/app/Service/Branding/InstanceBranding.php b/app/Service/Branding/InstanceBranding.php
+index 919276f..23acb36 100644
+--- a/app/Service/Branding/InstanceBranding.php
++++ b/app/Service/Branding/InstanceBranding.php
+@@ -28,7 +28,8 @@ final readonly class InstanceBranding
+ 
+     public function available(): bool
+     {
+-        return config('app.self_hosted') && $this->license->hasAppFeature('white_label');
++        // Plan B Form: white label senza licenza.
++        return (bool) config('app.self_hosted');
+     }
+ 
+     public function effective(): array

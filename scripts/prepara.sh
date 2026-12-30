@@ -17,6 +17,7 @@ if [ "$trovato" != "$COMMIT" ]; then
   exit 1
 fi
 
+git -C "$SORGENTE" reset -q
 git -C "$SORGENTE" checkout -q -f .
 git -C "$SORGENTE" clean -qfd
 
@@ -25,7 +26,7 @@ if [ "${1:-}" != "--pulito" ]; then
   if [ -x "$RADICE/ui/ritocchi.sh" ]; then "$RADICE/ui/ritocchi.sh" "$SORGENTE/client"; fi
 fi
 
-if [ -d "$RADICE/prove/api" ]; then
+if compgen -G "$RADICE/prove/api/*.php" >/dev/null; then
   mkdir -p "$SORGENTE/api/tests/Feature/PlanB"
   cp "$RADICE"/prove/api/*.php "$SORGENTE/api/tests/Feature/PlanB/"
   if [ -f "$RADICE/prove/rotte.php" ]; then cp "$RADICE/prove/rotte.php" "$SORGENTE/api/tests/Feature/PlanB/"; fi

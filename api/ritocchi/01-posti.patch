@@ -1,0 +1,14 @@
+diff --git a/app/Service/License/SelfHostedSeatLimitService.php b/app/Service/License/SelfHostedSeatLimitService.php
+index 9f6c320..ca2a9d2 100644
+--- a/app/Service/License/SelfHostedSeatLimitService.php
++++ b/app/Service/License/SelfHostedSeatLimitService.php
+@@ -146,7 +146,8 @@ class SelfHostedSeatLimitService
+ 
+     private function shouldEnforceLimit(): bool
+     {
+-        return (bool) config('app.self_hosted');
++        // Plan B Form: nessun limite di utenti.
++        return false;
+     }
+ 
+     private function hasValidLicense(): bool

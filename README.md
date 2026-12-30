@@ -7,9 +7,9 @@ Licenza AGPLv3, la stessa di OpnForm (vedi `LICENSE`); il copyright del progetto
 ## Cosa cambia rispetto a OpnForm
 
 - **Superadmin**: chi sta in `ADMIN_EMAILS`. Solo lui crea o elimina workspace e modelli di form, gestisce licenza, marchio e MCP, e nessuno può toglierlo da un workspace.
-- **Clienti**: ognuno nel suo workspace. Chi viene rimosso perde subito accesso, sessioni e token; i suoi form passano al superadmin.
+- **Clienti**: ognuno nel suo workspace. Chi viene rimosso dal suo unico workspace non entra più: sessioni e token vengono rifiutati (restano salvati e tornano validi se è invitato di nuovo). Chi è rimosso o esce da un workspace lascia lì i suoi form, che passano al superadmin. L'email del proprio account la cambia solo il superadmin.
 - **Inviti**: la risposta non dice se l'indirizzo ha già un account, e le email del superadmin non si possono invitare né registrare.
-- **Collegamenti**: ai clienti solo email e webhook. Le integrazioni create dal superadmin restano visibili e non modificabili.
+- **Collegamenti**: ai clienti solo email e webhook. Le integrazioni create dal superadmin restano visibili e non modificabili, senza i loro indirizzi e account.
 - **Posti e funzioni**: nessun limite di posti; le funzioni self-hosted sono attive (tranne l'SSO, spento per tutti).
 - **Chiusure**: niente account collegati di altri utenti, mittente personalizzato solo con lo SMTP del workspace, SMTP solo verso host pubblici, CSS senza `</`, analytics solo Meta Pixel e Google Analytics (niente GTM), niente codice personalizzato dall'interfaccia.
 
@@ -51,12 +51,15 @@ Fatta in Chrome, come cliente e come superadmin.
 | AI | assente | presente |
 | Blocco codice, campo codice, GTM | assenti | blocco assente |
 | Sender Email senza SMTP del workspace | assente | — |
+| Email del proprio account | bloccata | modificabile |
 | Source code nel menu | presente | presente |
 | Invito di un membro | parte, senza richiesta di upgrade | — |
 
 Nessun 401 o 403 navigando Home, membri, editor, integrazioni e impostazioni.
 
 ## Immagini
+
+L'immagine `planb-form-api` parte da quella ufficiale e contiene quindi anche `api/app/Enterprise/`, la cui licenza non consente di ridistribuirla: il pacchetto va tenuto **privato** (il server fa login su `ghcr.io`). Il repository può essere pubblico.
 
 A ogni tag `v*`, se le prove passano, GitHub Actions pubblica `ghcr.io/giacomolanzi/planb-form-api` e `planb-form-ui` (`linux/amd64`). La versione è quella di OpnForm più il nostro numero: `2.10.0-pb.1`.
 

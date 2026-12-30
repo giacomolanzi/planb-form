@@ -1,0 +1,16 @@
+diff --git a/app/Http/Resources/FormIntegrationResource.php b/app/Http/Resources/FormIntegrationResource.php
+index 62feb1a..3887e8a 100644
+--- a/app/Http/Resources/FormIntegrationResource.php
++++ b/app/Http/Resources/FormIntegrationResource.php
+@@ -11,6 +11,11 @@ class FormIntegrationResource extends JsonResource
+ {
+     public function toArray($request): array
+     {
++        // Plan B Form: dei collegamenti riservati il cliente vede la scheda, non indirizzi né account.
++        if (app(\App\PlanB\SoloSuperadmin::class)->nasconde($request->user(), $this->resource->integration_id)) {
++            return [...parent::toArray($request), 'data' => (object) [], 'provider' => null];
++        }
++
+         return [
+             ...parent::toArray($request),
+             'provider' => OAuthProviderResource::make($this->resource->provider),

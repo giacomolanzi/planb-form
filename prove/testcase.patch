@@ -1,8 +1,8 @@
 diff --git a/tests/TestCase.php b/tests/TestCase.php
-index 6086d0c..dfc182a 100644
+index 6086d0c..a2483c6 100644
 --- a/tests/TestCase.php
 +++ b/tests/TestCase.php
-@@ -19,5 +19,22 @@ abstract class TestCase extends BaseTestCase
+@@ -19,5 +19,33 @@ abstract class TestCase extends BaseTestCase
          $this->withoutMiddleware(
              ThrottleRequests::class
          );
@@ -16,7 +16,18 @@ index 6086d0c..dfc182a 100644
 +                    return false;
 +                }
 +            });
++            $this->app->instance(\App\PlanB\EmailFissa::class, new class () extends \App\PlanB\EmailFissa {
++                public function blocca(\App\Models\User $utente): bool
++                {
++                    return false;
++                }
++            });
 +            $this->app->instance(\App\PlanB\SoloSuperadmin::class, new class () extends \App\PlanB\SoloSuperadmin {
++                public function nasconde(?\App\Models\User $utente, string $tipo): bool
++                {
++                    return false;
++                }
++
 +                public function handle(\Illuminate\Http\Request $request, \Closure $next): \Symfony\Component\HttpFoundation\Response
 +                {
 +                    return $next($request);

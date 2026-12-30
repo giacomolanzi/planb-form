@@ -3,6 +3,7 @@
 namespace App\PlanB;
 
 use App\Models\Integration\FormIntegration;
+use App\Models\User;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -47,6 +48,12 @@ class SoloSuperadmin
         ['GET', 'auth/{slug}/callback'],
     ];
 
+    /** I dati di un collegamento riservato non escono verso un cliente. */
+    public function nasconde(?User $utente, string $tipo): bool
+    {
+        return !$utente?->admin && !in_array($tipo, self::INTEGRAZIONI_CLIENTI, true);
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
         $rotta = $request->route();
@@ -69,11 +76,12 @@ class SoloSuperadmin
         return $next($request);
     }
 
-    /** Scrittura su un'integrazione di un tipo riservato: quello chiesto o quello che ha già. */
+    /** Scrittura (o storico eventi) di un'integrazione di un tipo riservato: quello chiesto o quello che ha già. */
     private function integrazioneRiservata(Request $request): bool
     {
         $rotta = $request->route();
-        if ($request->isMethodSafe() || !str_starts_with($rotta->uri(), 'open/forms/{form}/integrations')) {
+        $storico = str_ends_with($rotta->uri(), '/events');
+        if (($request->isMethodSafe() && !$storico) || !str_starts_with($rotta->uri(), 'open/forms/{form}/integrations')) {
             return false;
         }
 

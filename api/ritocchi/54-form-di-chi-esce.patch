@@ -1,0 +1,22 @@
+diff --git a/app/Http/Controllers/WorkspaceUserController.php b/app/Http/Controllers/WorkspaceUserController.php
+index 05b4467..30829af 100644
+--- a/app/Http/Controllers/WorkspaceUserController.php
++++ b/app/Http/Controllers/WorkspaceUserController.php
+@@ -140,6 +140,8 @@ class WorkspaceUserController extends Controller
+         abort_if($user->admin, 403, 'The instance administrator cannot be removed.');
+ 
+         $this->mutateMembership($workspace, $user, null, fn (): int => $workspace->users()->detach($user->id));
++        // Plan B Form: i suoi form restano al workspace, intestati a chi resta.
++        \App\PlanB\PassaggioModuli::daWorkspace($user, $workspace);
+         $workspace->flushWithOwners();
+         $user->flush();
+         $this->ensureUserHasWorkspace($user);
+@@ -157,6 +159,8 @@ class WorkspaceUserController extends Controller
+         $user = $request->user();
+         abort_if($user->admin, 403, 'The instance administrator cannot leave a workspace.');
+         $this->mutateMembership($workspace, $user, null, fn (): int => $workspace->users()->detach($user->id));
++        // Plan B Form: i suoi form restano al workspace, intestati a chi resta.
++        \App\PlanB\PassaggioModuli::daWorkspace($user, $workspace);
+         $workspace->flushWithOwners();
+         $user->flush();
+         $this->ensureUserHasWorkspace($user);

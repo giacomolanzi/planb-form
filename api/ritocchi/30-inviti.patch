@@ -1,0 +1,128 @@
+diff --git a/app/Http/Controllers/Auth/RegisterController.php b/app/Http/Controllers/Auth/RegisterController.php
+index 7bfd1cc..d6736df 100644
+--- a/app/Http/Controllers/Auth/RegisterController.php
++++ b/app/Http/Controllers/Auth/RegisterController.php
+@@ -50,6 +50,11 @@ class RegisterController extends Controller
+             return response()->json(['status' => trans('verification.sent')]);
+         }
+ 
++        // Plan B Form: un account riammesso con la verifica in due passaggi deve accedere da sé.
++        if (app(\App\Service\Auth\TwoFactorAuthService::class)->requiresVerification($user)) {
++            return response()->json(['message' => 'Your access has been restored. Sign in with your new password.'], 422);
++        }
++
+         $jwt = app(JWT::class);
+         $token = $jwt->fromUser($user);
+ 
+@@ -71,7 +76,7 @@ class RegisterController extends Controller
+     {
+         $rules = [
+             'name' => ['bail', 'required', 'string', 'max:255', new SafeAccountName()],
+-            'email' => 'required|email:filter|max:255|unique:users|indisposable',
++            'email' => [],
+             'password' => [
+                 'bail',
+                 'required',
+@@ -94,6 +99,18 @@ class RegisterController extends Controller
+             $rules['agree_terms'] = ['required', Rule::in([true])];
+         }
+ 
++        // Plan B Form: chi è stato rimosso rientra con l'account che ha già; l'indirizzo
++        // del superadmin si può registrare solo con il database vuoto.
++        $riammesso = \App\PlanB\Inviti::daRiammettere($data);
++        $rules['email'] = array_values(array_filter([
++            'required',
++            'email:filter',
++            'max:255',
++            $riammesso ? null : 'unique:users',
++            'indisposable',
++            User::query()->exists() ? new \App\PlanB\EmailRiservata() : null,
++        ]));
++
+         if (config('services.re_captcha.secret_key')) {
+             $rules['g-recaptcha-response'] = [new ValidReCaptcha()];
+         }
+@@ -113,6 +130,18 @@ class RegisterController extends Controller
+             app(SelfHostedSeatLimitService::class)->assertCanCreateUser($data['email']);
+         }
+ 
++        // Plan B Form: account da riammettere.
++        if ($riammesso = \App\PlanB\Inviti::daRiammettere($data)) {
++            return DB::transaction(function () use ($data, $riammesso): User {
++                [$workspace, $role] = app(WorkspaceInviteService::class)
++                    ->getWorkspaceAndRole(['email' => $riammesso->email] + $data);
++                $riammesso->update(['name' => $data['name'], 'password' => bcrypt($data['password'])]);
++                UserWorkspace::create(['workspace_id' => $workspace->id, 'user_id' => $riammesso->id, 'role' => $role]);
++
++                return $riammesso;
++            });
++        }
++
+         $user = DB::transaction(function () use ($data): User {
+             [$workspace, $role] = app(WorkspaceInviteService::class)->getWorkspaceAndRole($data);
+ 
+diff --git a/app/Http/Controllers/Settings/ProfileController.php b/app/Http/Controllers/Settings/ProfileController.php
+index aaf007e..daed823 100644
+--- a/app/Http/Controllers/Settings/ProfileController.php
++++ b/app/Http/Controllers/Settings/ProfileController.php
+@@ -33,6 +33,11 @@ class ProfileController extends Controller
+             'email' => 'required|email|unique:users,email,' . $user->id,
+         ];
+ 
++        // Plan B Form: non si può prendere l'indirizzo del superadmin.
++        if ($emailChanged) {
++            $rules['email'] = ['required', 'email', 'unique:users,email,' . $user->id, new \App\PlanB\EmailRiservata()];
++        }
++
+         if ($emailChanged && $user->canChangeEmail()) {
+             $rules['current_password'] = ['required', 'string', 'max:1024'];
+         }
+diff --git a/app/Http/Controllers/WorkspaceUserController.php b/app/Http/Controllers/WorkspaceUserController.php
+index 328bd5e..05b4467 100644
+--- a/app/Http/Controllers/WorkspaceUserController.php
++++ b/app/Http/Controllers/WorkspaceUserController.php
+@@ -36,9 +36,17 @@ class WorkspaceUserController extends Controller
+         $this->authorize('inviteUser', $workspace);
+ 
+         $this->validate($request, [
+-            'email' => 'required|email',
++            'email' => ['required', 'email', new \App\PlanB\EmailRiservata()],
+             'role' => 'required|in:' . implode(',', User::ROLES),
+         ]);
++        $request->merge(['email' => strtolower($request->email)]);
++
++        // Plan B Form: gli admin cliente ricevono sempre la stessa risposta.
++        if (!$request->user()->admin) {
++            \App\PlanB\Inviti::daAdminCliente($workspace, $request->email, $request->role);
++
++            return $this->success(['message' => \App\PlanB\Inviti::RISPOSTA]);
++        }
+ 
+         $user = User::where('email', $request->email)->first();
+         if (!$user) {
+@@ -51,6 +59,9 @@ class WorkspaceUserController extends Controller
+             ]);
+         }
+ 
++        // Plan B Form: l'eventuale invito in attesa non serve più.
++        \App\Models\UserInvite::where('email', $request->email)->where('workspace_id', $workspace->id)->pending()->delete();
++
+         // User found - add user to workspace
+         $workspace->users()->sync([
+             $user->id => [
+diff --git a/app/Models/UserInvite.php b/app/Models/UserInvite.php
+index 6e38b86..0099b42 100644
+--- a/app/Models/UserInvite.php
++++ b/app/Models/UserInvite.php
+@@ -91,6 +91,11 @@ class UserInvite extends Model
+ 
+     public function sendEmail(): void
+     {
++        // Plan B Form: nessuna mail a chi ha già un account in un altro workspace.
++        if (!\App\PlanB\Inviti::puoRicevere($this->email)) {
++            return;
++        }
++
+         Mail::to($this->email)->send(new UserInvitationEmail($this));
+     }
+ 

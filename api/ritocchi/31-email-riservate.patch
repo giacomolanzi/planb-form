@@ -1,0 +1,18 @@
+diff --git a/app/Service/OAuth/OAuthUserService.php b/app/Service/OAuth/OAuthUserService.php
+index 4ec389e..f0f14d1 100644
+--- a/app/Service/OAuth/OAuthUserService.php
++++ b/app/Service/OAuth/OAuthUserService.php
+@@ -71,6 +71,13 @@ readonly class OAuthUserService
+             abort(422, 'User registration is not allowed.');
+         }
+ 
++        // Plan B Form: non si crea un utente con l'indirizzo del superadmin.
++        if (\App\PlanB\EmailRiservata::riservata($email)) {
++            throw new HttpResponseException(
++                response()->json(['message' => \App\PlanB\EmailRiservata::MESSAGGIO], 422)
++            );
++        }
++
+         // Retrieve UTM data from context service (works for both redirect and widget flows)
+         // For redirect flows: gets from state token
+         // For widget flows: gets from session context

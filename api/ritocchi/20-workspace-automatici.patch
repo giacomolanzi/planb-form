@@ -1,0 +1,16 @@
+diff --git a/app/Traits/EnsureUserHasWorkspace.php b/app/Traits/EnsureUserHasWorkspace.php
+index 361b1a7..48601d1 100644
+--- a/app/Traits/EnsureUserHasWorkspace.php
++++ b/app/Traits/EnsureUserHasWorkspace.php
+@@ -15,6 +15,11 @@ trait EnsureUserHasWorkspace
+      */
+     protected function ensureUserHasWorkspace(User $user): void
+     {
++        // Plan B Form: ai clienti non si crea nessun workspace in automatico.
++        if (!$user->admin) {
++            return;
++        }
++
+         if ($user->workspaces()->count() === 0) {
+             Log::info('Creating new workspace for user with no workspaces', [
+                 'user_id' => $user->id,

@@ -1,0 +1,14 @@
+diff --git a/app/Models/User.php b/app/Models/User.php
+index 322c1ee..3700514 100644
+--- a/app/Models/User.php
++++ b/app/Models/User.php
+@@ -420,6 +420,9 @@ class User extends Authenticatable implements JWTSubject, CachableAttributes, Tw
+             \Illuminate\Support\Facades\DB::table('oauth_auth_codes')->where('user_id', $user->id)->update(['revoked' => true]);
+         });
+         static::deleting(function (User $user): void {
++            // Plan B Form: i form nei workspace condivisi passano a un altro membro.
++            \App\PlanB\PassaggioModuli::prima($user);
++
+             // Delete all OAuth providers for this user
+             $user->oauthProviders()->delete();
+ 

@@ -1,0 +1,37 @@
+diff --git a/app/Http/Controllers/Auth/LoginController.php b/app/Http/Controllers/Auth/LoginController.php
+index 1954bb6..9fa85b8 100644
+--- a/app/Http/Controllers/Auth/LoginController.php
++++ b/app/Http/Controllers/Auth/LoginController.php
+@@ -64,6 +64,13 @@ class LoginController extends Controller
+             return false;
+         }
+ 
++        // Plan B Form: chi è stato rimosso da ogni workspace non entra.
++        if (\App\PlanB\AccessoRevocato::revocato($user)) {
++            throw ValidationException::withMessages([
++                $this->username() => [\App\PlanB\AccessoRevocato::MESSAGGIO],
++            ]);
++        }
++
+         // Blocked check is now handled in sendLoginResponseWithTwoFactorCheck
+         $guard->setToken($token);
+ 
+diff --git a/app/Http/Kernel.php b/app/Http/Kernel.php
+index 717ed8a..fc91850 100644
+--- a/app/Http/Kernel.php
++++ b/app/Http/Kernel.php
+@@ -103,12 +103,14 @@ class Kernel extends HttpKernel
+ 
+             ImpersonationMiddleware::class,
+             CheckUserIsBlocked::class,
++            \App\PlanB\AccessoRevocato::class,
+         ],
+ 
+         'api-external' => [
+             \Illuminate\Routing\Middleware\ThrottleRequests::class . ':api',
+             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+             CheckUserIsBlocked::class,
++            \App\PlanB\AccessoRevocato::class,
+         ],
+     ];
+ 

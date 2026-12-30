@@ -1,0 +1,17 @@
+diff --git a/app/Rules/CssOnlyRule.php b/app/Rules/CssOnlyRule.php
+index 34621e8..bd1352b 100644
+--- a/app/Rules/CssOnlyRule.php
++++ b/app/Rules/CssOnlyRule.php
+@@ -29,6 +29,12 @@ class CssOnlyRule implements ValidationRule
+ 
+         $css = (string) $value;
+ 
++        // Plan B Form: «</» chiuderebbe il tag <style> in cui il CSS finisce.
++        if (str_contains($css, '</')) {
++            $fail('The :attribute contains disallowed CSS constructs.');
++            return;
++        }
++
+         // Parse CSS to ensure it is syntactically valid and free of HTML
+         try {
+             $settings = Settings::create()->beStrict();

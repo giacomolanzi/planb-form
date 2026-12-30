@@ -1,0 +1,42 @@
+diff --git a/components/open/forms/FormAnalyticsScript.vue b/components/open/forms/FormAnalyticsScript.vue
+index 8a08722..6a5a468 100644
+--- a/components/open/forms/FormAnalyticsScript.vue
++++ b/components/open/forms/FormAnalyticsScript.vue
+@@ -26,7 +26,16 @@ const sanitizeTrackingId = (id) => {
+   return sanitized === id ? sanitized : null
+ }
+ 
+-const trackingId = computed(() => sanitizeTrackingId(rawTrackingId.value))
++// Plan B Form: solo identificativi nel formato del servizio; Tag Manager non si carica.
++const formatiValidi = {
++  meta_pixel: /^\d+$/,
++  google_analytics: /^(G|UA|AW|DC)-[A-Za-z0-9-]+$/
++}
++
++const trackingId = computed(() => {
++  const id = sanitizeTrackingId(rawTrackingId.value)
++  return id && formatiValidi[provider.value]?.test(id) ? id : null
++})
+ 
+ const shouldInjectScripts = computed(() => {
+   return import.meta.client && provider.value && trackingId.value
+@@ -67,19 +76,6 @@ const getProviderConfig = (formId) => ({
+       form_id: form?.id, 
+       form_slug: form?.slug 
+     })
+-  },
+-  gtm: {
+-    getScripts: (id) => [{
+-      key: `gtm-${formId}`,
+-      innerHTML: `
+-        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+-        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+-        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+-        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+-        })(window,document,'script','dataLayer','${id}');
+-      `
+-    }],
+-    trackSubmit: (form) => window.dataLayer?.push({ event: 'form_submit', form_id: form?.id, form_slug: form?.slug })
+   }
+ })
+ 

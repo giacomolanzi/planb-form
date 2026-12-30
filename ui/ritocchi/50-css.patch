@@ -1,0 +1,14 @@
+diff --git a/pages/forms/[slug]/index.vue b/pages/forms/[slug]/index.vue
+index 0cb7283..3fcea82 100644
+--- a/pages/forms/[slug]/index.vue
++++ b/pages/forms/[slug]/index.vue
+@@ -364,7 +364,8 @@ const effectiveCustomCss = computed(() => {
+   
+   if (!workspaceCss && !formCss) return null
+   
+-  return (workspaceCss + '\n' + formCss).trim()
++  // Plan B Form: il CSS non deve poter chiudere il tag <style>.
++  return (workspaceCss + '\n' + formCss).trim().replaceAll('</', '<\\/')
+ })
+ 
+ // Check if SDK should be loaded for custom code support

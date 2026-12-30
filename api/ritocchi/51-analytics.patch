@@ -1,0 +1,31 @@
+diff --git a/app/Http/Requests/UserFormRequest.php b/app/Http/Requests/UserFormRequest.php
+index f4597ff..14cea63 100644
+--- a/app/Http/Requests/UserFormRequest.php
++++ b/app/Http/Requests/UserFormRequest.php
+@@ -202,13 +202,24 @@ abstract class UserFormRequest extends \Illuminate\Foundation\Http\FormRequest
+ 
+             // Analytics
+             'analytics' => 'nullable|array',
+-            'analytics.provider' => ['nullable', Rule::in(['meta_pixel', 'google_analytics', 'gtm'])],
++            // Plan B Form: niente Tag Manager, che porta JavaScript a piacere sul dominio del pannello.
++            'analytics.provider' => ['nullable', Rule::in(['meta_pixel', 'google_analytics'])],
+             'analytics.tracking_id' => [
+                 'nullable',
+                 'string',
+                 'max:50',
+                 'regex:/^[A-Za-z0-9\-_\.]+$/', // Only allow safe characters (alphanumeric, dash, underscore, dot)
+-                'required_if:analytics.provider,meta_pixel,google_analytics,gtm',
++                'required_if:analytics.provider,meta_pixel,google_analytics',
++                function (string $attribute, mixed $value, \Closure $fail): void {
++                    $schema = match ($this->input('analytics.provider')) {
++                        'meta_pixel' => '/^\d+\z/',
++                        'google_analytics' => '/^(G|UA|AW|DC)-[A-Za-z0-9-]+\z/',
++                        default => null,
++                    };
++                    if ($schema && !preg_match($schema, (string) $value)) {
++                        $fail('The tracking ID is not valid for this provider.');
++                    }
++                },
+             ],
+         ];
+     }
